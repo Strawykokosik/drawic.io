@@ -139,6 +139,9 @@
     choosingDrawerBox: document.getElementById('choosingDrawerBox'),
     choosingOtherBox: document.getElementById('choosingOtherBox'),
     wordChoicesContainer: document.getElementById('wordChoicesContainer'),
+    customWordForm: document.getElementById('customWordForm'),
+    drawerCustomWordInput: document.getElementById('drawerCustomWordInput'),
+    drawerCustomWordBtn: document.getElementById('drawerCustomWordBtn'),
     choosingDrawerAvatar: document.getElementById('choosingDrawerAvatar'),
     choosingDrawerName: document.getElementById('choosingDrawerName'),
     overlayRoundEnd: document.getElementById('overlayRoundEnd'),
@@ -191,6 +194,7 @@
 
   // ================= WEB AUDIO SFX =================
   let audioCtx = null;
+  let masterBus = null;
 
   function ensureAudio() {
     if (state.muted) return null;
@@ -198,6 +202,17 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
+      const warmth = audioCtx.createBiquadFilter();
+      warmth.type = 'lowpass';
+      warmth.frequency.value = 1400;
+      warmth.Q.value = 0.5;
+
+      const master = audioCtx.createGain();
+      master.gain.value = 0.72;
+
+      warmth.connect(master);
+      master.connect(audioCtx.destination);
+      masterBus = warmth;
     }
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
@@ -205,69 +220,87 @@
     return audioCtx;
   }
 
-  function playTone(freq, startOffset, duration, type, volume, endFreq) {
+  function playSoftNote(freq, startOffset, duration, volume, endFreq) {
     const ac = ensureAudio();
-    if (!ac) return;
+    if (!ac || !masterBus) return;
     const now = ac.currentTime + startOffset;
-    const osc = ac.createOscillator();
-    const filter = ac.createBiquadFilter();
-    const gain = ac.createGain();
 
-    osc.type = type || 'sine';
+    const osc = ac.createOscillator();
+    const overtone = ac.createOscillator();
+    const gain = ac.createGain();
+    const overGain = ac.createGain();
+
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
     if (endFreq && endFreq !== freq) {
       osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
     }
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2400, now);
-    filter.frequency.exponentialRampToValueAtTime(950, now + duration);
+    // Subtle soft octave shimmer for kalimba/marimba warmth
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(freq * 2, now);
+    overGain.gain.setValueAtTime(0.14, now);
 
-    const peak = volume || 0.1;
+    const peak = volume || 0.075;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.014);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.022);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ac.destination);
+    osc.connect(gain);
+    overtone.connect(overGain);
+    overGain.connect(gain);
+    gain.connect(masterBus);
 
     osc.start(now);
-    osc.stop(now + duration + 0.03);
+    overtone.start(now);
+    osc.stop(now + duration + 0.04);
+    overtone.stop(now + duration + 0.04);
   }
 
   function playGuessedSFX() {
-    // Warm sparkling major-9th marimba arpeggio
-    playTone(523.25, 0, 0.22, 'sine', 0.12);
-    playTone(659.25, 0.065, 0.22, 'triangle', 0.09);
-    playTone(783.99, 0.13, 0.26, 'sine', 0.11);
-    playTone(987.77, 0.195, 0.32, 'sine', 0.09);
-    playTone(1174.66, 0.25, 0.38, 'sine', 0.07);
+    // Cozy warm C-major kalimba chord bloom
+    playSoftNote(261.63, 0, 0.42, 0.055);
+    playSoftNote(523.25, 0, 0.28, 0.08);
+    playSoftNote(659.25, 0.075, 0.3, 0.075);
+    playSoftNote(783.99, 0.15, 0.42, 0.08);
   }
 
   function playTurnStartSFX() {
-    // Soft Rhodes-like two-note chime
-    playTone(392.0, 0, 0.22, 'sine', 0.1);
-    playTone(587.33, 0.09, 0.3, 'triangle', 0.08);
+    // Gentle warm two-note marimba chime
+    playSoftNote(392.0, 0, 0.24, 0.065);
+    playSoftNote(493.88, 0.095, 0.32, 0.07);
   }
 
   function playTickSFX() {
-    // Gentle soft woodblock tap (no harsh square wave)
-    playTone(560, 0, 0.055, 'sine', 0.06, 330);
+    // Very soft wooden wristwatch tick
+    const ac = ensureAudio();
+    if (!ac || !masterBus) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(195, now + 0.038);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.042, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+    osc.connect(gain);
+    gain.connect(masterBus);
+    osc.start(now);
+    osc.stop(now + 0.05);
   }
 
   function playCloseSFX() {
-    // Warm encouraging double chime
-    playTone(440, 0, 0.14, 'sine', 0.08);
-    playTone(523.25, 0.08, 0.16, 'sine', 0.08);
+    // Soft friendly bubble nudge
+    playSoftNote(370, 0, 0.14, 0.06, 440);
   }
 
   function playGameOverSFX() {
-    // Lush warm victory chord cascade
-    const notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
-    const times = [0, 0.09, 0.18, 0.27, 0.36];
-    const durs = [0.35, 0.35, 0.38, 0.42, 0.65];
-    notes.forEach((f, i) => playTone(f, times[i], durs[i], i % 2 === 0 ? 'sine' : 'triangle', 0.09));
+    // Warm cozy Rhodes-like major-7th arpeggio
+    const notes = [261.63, 329.63, 392.0, 493.88, 523.25];
+    const times = [0, 0.09, 0.18, 0.27, 0.38];
+    const durs = [0.45, 0.45, 0.48, 0.52, 0.72];
+    notes.forEach((f, i) => playSoftNote(f, times[i], durs[i], 0.068));
   }
 
   function updateSoundUI() {
@@ -1292,6 +1325,14 @@
         dom.wordChoicesContainer.appendChild(btn);
       });
 
+      if (dom.drawerCustomWordInput) {
+        dom.drawerCustomWordInput.value = '';
+        dom.drawerCustomWordInput.disabled = false;
+      }
+      if (dom.drawerCustomWordBtn) {
+        dom.drawerCustomWordBtn.disabled = false;
+      }
+
       dom.overlayChoosing.classList.remove('hidden');
       dom.choosingDrawerBox.classList.remove('hidden');
       dom.choosingOtherBox.classList.add('hidden');
@@ -1668,6 +1709,29 @@
       state.socket.emit('chat:guess', { text });
       dom.guessInput.value = '';
     });
+
+    // Custom 4th word choice form (drawer only)
+    if (dom.customWordForm) {
+      dom.customWordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.room || state.room.phase !== 'choosing' || !isDrawer()) return;
+        const raw = (dom.drawerCustomWordInput ? dom.drawerCustomWordInput.value : '').trim().replace(/\s+/g, ' ');
+        const cleaned = raw.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\s-]/g, '').trim();
+        if (cleaned.length < 2) {
+          showToast('Слово должно быть минимум 2 буквы', 'error');
+          return;
+        }
+        ensureAudio();
+        const lower = cleaned.toLowerCase();
+        state.secretWord = lower;
+        state.socket.emit('game:chooseWord', { word: lower, custom: true });
+        dom.wordChoicesContainer.querySelectorAll('button').forEach((b) => {
+          b.disabled = true;
+        });
+        if (dom.drawerCustomWordInput) dom.drawerCustomWordInput.disabled = true;
+        if (dom.drawerCustomWordBtn) dom.drawerCustomWordBtn.disabled = true;
+      });
+    }
 
     // Drawing pointer events
     dom.canvas.addEventListener('pointerdown', onPointerDown);

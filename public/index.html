@@ -230,6 +230,13 @@
                 <h2 class="cartoon-text overlay-title">ВЫБЕРИ СЛОВО!</h2>
                 <p class="overlay-sub">Выбирай быстрее — время идёт</p>
                 <div class="word-choices" id="wordChoicesContainer"></div>
+                <form class="custom-word-choice-form" id="customWordForm" autocomplete="off">
+                  <span class="custom-choice-label">или напиши своё (4-й вариант):</span>
+                  <div class="custom-choice-row">
+                    <input type="text" id="drawerCustomWordInput" class="text-input" maxlength="36" placeholder="Своё слово..." aria-label="Своё слово">
+                    <button type="submit" id="drawerCustomWordBtn" class="pill-btn btn-blue btn-sm">Загадать!</button>
+                  </div>
+                </form>
               </div>
               <div class="overlay-box hidden" id="choosingOtherBox">
                 <h2 class="cartoon-text overlay-title">НОВЫЙ ХОД!</h2>

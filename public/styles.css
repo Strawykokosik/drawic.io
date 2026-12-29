@@ -1049,6 +1049,35 @@ body {
   font-weight: 800;
 }
 
+.custom-word-choice-form {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed #dbe8fb;
+  width: 100%;
+  max-width: 380px;
+}
+
+.custom-choice-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #4b6594;
+  margin-bottom: 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.custom-choice-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.custom-choice-row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
 #drawCanvas {
   display: block;
   width: 100%;

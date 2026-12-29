@@ -355,6 +355,7 @@ function startNewGame(room) {
   room.drawHistory = [];
   room.redoStack = [];
   room.guessedOrder = 0;
+  if (room.savedPlayers) room.savedPlayers.clear();
 
   for (const p of room.players.values()) {
     p.score = 0;
@@ -581,6 +582,7 @@ function returnToLobby(room, logMessage) {
   room.redoStack = [];
   room.round = 1;
   room.timeLeft = 0;
+  if (room.savedPlayers) room.savedPlayers.clear();
 
   for (const p of room.players.values()) {
     p.score = 0;
@@ -615,6 +617,19 @@ function removePlayerFromRoom(socket) {
 
   const player = room.players.get(socket.id);
   if (!player) return;
+
+  // Save player's progress so they can rejoin with the same nickname and keep points
+  if (room.phase !== 'lobby' && room.savedPlayers) {
+    const nickKey = normalizeText(player.nickname);
+    if (nickKey) {
+      room.savedPlayers.set(nickKey, {
+        score: player.score,
+        roundScore: player.roundScore,
+        guessed: player.guessed,
+        secretWord: room.secretWord || ''
+      });
+    }
+  }
 
   room.players.delete(socket.id);
   emitLog(code, `${player.nickname} вышел(ла)`, 'leave');
@@ -703,6 +718,7 @@ io.on('connection', (socket) => {
       drawHistory: [],
       redoStack: [],
       guessedOrder: 0,
+      savedPlayers: new Map(),
       timeLeft: 0,
       tickInterval: null,
       phaseTimeout: null,
@@ -753,14 +769,36 @@ io.on('connection', (socket) => {
 
     const nickname = sanitizeNickname(payload.nickname);
     const avatar = sanitizeAvatar(payload.avatar);
+    const nickKey = normalizeText(nickname);
+
+    // Restore saved score if this nickname left earlier in the current game
+    let restoredScore = 0;
+    let restoredRoundScore = 0;
+    let restoredGuessed = false;
+    let didRestore = false;
+
+    const nickAlreadyActive = Array.from(room.players.values()).some(
+      (p) => normalizeText(p.nickname) === nickKey
+    );
+
+    if (room.phase !== 'lobby' && !nickAlreadyActive && room.savedPlayers && room.savedPlayers.has(nickKey)) {
+      const saved = room.savedPlayers.get(nickKey);
+      room.savedPlayers.delete(nickKey);
+      restoredScore = Number(saved.score) || 0;
+      if (room.phase === 'drawing' && saved.secretWord && saved.secretWord === room.secretWord) {
+        restoredRoundScore = Number(saved.roundScore) || 0;
+        restoredGuessed = Boolean(saved.guessed);
+      }
+      didRestore = restoredScore > 0 || restoredGuessed;
+    }
 
     room.players.set(socket.id, {
       id: socket.id,
       nickname,
       avatar,
-      score: 0,
-      roundScore: 0,
-      guessed: false
+      score: restoredScore,
+      roundScore: restoredRoundScore,
+      guessed: restoredGuessed
     });
 
     // Add late joiner to remaining turns of current round
@@ -775,7 +813,11 @@ io.on('connection', (socket) => {
       ack({ ok: true, code, playerId: socket.id });
     }
 
-    emitLog(code, `${nickname} присоединился(лась)`, 'join');
+    if (didRestore) {
+      emitLog(code, `${nickname} вернулся(лась) — очки сохранены (${restoredScore})`, 'join');
+    } else {
+      emitLog(code, `${nickname} присоединился(лась)`, 'join');
+    }
     broadcastRoomState(room);
 
     if (room.drawHistory.length > 0) {
@@ -809,8 +851,16 @@ io.on('connection', (socket) => {
   socket.on('game:chooseWord', (payload = {}) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.phase !== 'choosing' || room.drawerId !== socket.id) return;
-    const chosen = String(payload.word || '');
-    const entry = (room.wordChoiceEntries || []).find((e) => e.display === chosen);
+    const raw = String(payload.word || '').trim().replace(/\s+/g, ' ');
+    if (payload.custom) {
+      const cleaned = raw.replace(/[^a-zA-Zа-яА-ЯёЁ0-9\s-]/g, '').trim().slice(0, 36);
+      if (cleaned.length < 2) return;
+      const lower = cleaned.toLowerCase();
+      const norm = normalizeText(lower);
+      startDrawingPhase(room, { key: norm, display: lower, answers: [norm] });
+      return;
+    }
+    const entry = (room.wordChoiceEntries || []).find((e) => e.display === raw);
     if (!entry) return;
     startDrawingPhase(room, entry);
   });
@@ -978,10 +1028,9 @@ io.on('connection', (socket) => {
 
       const drawer = room.players.get(room.drawerId);
       if (drawer) {
-        const drawerBase = room.guessedOrder === 1 ? 3 : 2;
-        const drawerGain = Math.max(0, Math.min(drawerBase, 10 - drawer.roundScore));
-        drawer.roundScore += drawerGain;
-        drawer.score += drawerGain;
+        // Drawer earns strictly +1 point per player who guesses the word
+        drawer.roundScore += 1;
+        drawer.score += 1;
       }
 
       emitChat(room.code, {
