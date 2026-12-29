@@ -183,6 +183,25 @@
     ["рыбалка", "fishing"], ["поход", "hiking", "camping"], ["альпинизм", "climbing"], ["парашют", "parachute"], ["танцы", "dancing", "dance"],
     ["рисование", "drawing"], ["вязание", "knitting"], ["оригами", "origami"], ["пазл", "puzzle"], ["караоке", "karaoke"]
   ],
+  "gym": [
+    ["андрей смаев", "andrey smaev", "smaev", "смаев"], ["смаев", "smaev", "андрей смаев"], ["бицепс", "biceps", "bicep"], ["трицепс", "triceps", "tricep"], ["предплечье", "forearm", "forearms"],
+    ["жим лёжа", "bench press", "bench"], ["становая тяга", "deadlift"], ["присед", "squat", "squats"], ["подтягивания", "pull ups", "pull-ups"], ["выход силой", "muscle up", "muscle-up"],
+    ["брусья", "dips", "parallel bars"], ["турник", "pull-up bar", "horizontal bar"], ["отжимания", "push ups", "push-ups"], ["планка", "plank"], ["скручивания", "crunches"],
+    ["штанга", "barbell"], ["гантели", "dumbbells", "dumbbell"], ["блин", "weight plate", "plate"], ["гриф", "bar", "barbell bar"], ["гиря", "kettlebell"],
+    ["тренажёр", "gym machine", "machine"], ["беговая дорожка", "treadmill"], ["кроссовер", "cable crossover"], ["скамья", "bench"], ["силовая рама", "power rack", "squat rack"],
+    ["протеин", "protein"], ["креатин", "creatine"], ["гейнер", "gainer"], ["бцаа", "bcaa"], ["предтрен", "pre-workout", "preworkout"],
+    ["шейкер", "shaker"], ["куриная грудка", "chicken breast"], ["гречка", "buckwheat"], ["творог", "cottage cheese"], ["овсянка", "oatmeal"],
+    ["сушка", "cutting", "shredded"], ["масса", "bulking", "bulk"], ["массонабор", "bulking"], ["памп", "pump"], ["отказ", "failure"],
+    ["подход", "set"], ["повторение", "rep"], ["разминка", "warm up", "warmup"], ["кардио", "cardio"], ["растяжка", "stretching"],
+    ["пресс", "abs"], ["кубики", "six pack", "abs"], ["широчайшие", "lats"], ["спина", "back"], ["дельты", "delts", "shoulders"],
+    ["плечи", "shoulders"], ["трапеция", "traps"], ["грудные", "chest", "pecs"], ["квадрицепс", "quads"], ["икры", "calves"],
+    ["вены", "veins"], ["хват", "grip"], ["эспандер", "hand gripper", "gripper"], ["магнезия", "chalk"], ["лямки", "lifting straps", "straps"],
+    ["атлетический пояс", "lifting belt", "belt"], ["бинты", "wrist wraps", "wraps"], ["перчатки для зала", "gym gloves"], ["качок", "bodybuilder", "gym bro"], ["бодибилдер", "bodybuilder"],
+    ["армрестлинг", "armwrestling", "arm wrestling"], ["пауэрлифтинг", "powerlifting"], ["калистеника", "calisthenics"], ["стритлифтинг", "streetlifting"], ["воркаут", "workout"],
+    ["допвес", "weighted", "extra weight"], ["личный рекорд", "pr", "personal record"], ["тренер", "coach", "trainer"], ["абонемент", "gym pass", "membership"], ["раздевалка", "locker room"],
+    ["позирование", "posing"], ["олимпия", "mr olympia", "olympia"], ["арнольд", "arnold", "schwarzenegger"], ["ронни колеман", "ronnie coleman"], ["виктор блуд", "viktor blud", "блуд"],
+    ["кирилл сарычев", "kirill sarychev", "сарычев"], ["турникмен", "calisthenics athlete"], ["натурал", "natty", "natural"], ["химка", "steroids", "juiced"], ["качалка", "gym"]
+  ],
   "hard": [
     ["гравитация", "gravity"], ["электричество", "electricity"], ["эволюция", "evolution"], ["телепортация", "teleportation"], ["невидимка", "invisible"],
     ["ностальгия", "nostalgia"], ["бессонница", "insomnia"], ["кошмар", "nightmare"], ["сон", "dream", "sleep"], ["мираж", "mirage"],

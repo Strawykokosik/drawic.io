@@ -44,6 +44,11 @@ const CATEGORY_ALIASES = {
   'техника': 'tech',
   sport: 'sport',
   'спорт': 'sport',
+  gym: 'gym',
+  'качалка': 'gym',
+  'фитнес': 'gym',
+  'качалка и фитнес': 'gym',
+  'смаев': 'gym',
   hard: 'hard',
   'сложные': 'hard'
 };

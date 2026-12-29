@@ -22,6 +22,7 @@
     professions: 'Профессии',
     tech: 'Техника',
     sport: 'Спорт',
+    gym: 'Качалка',
     hard: 'Сложные',
   };
 
@@ -204,49 +205,69 @@
     return audioCtx;
   }
 
-  function playTone(freq, startOffset, duration, type, volume) {
+  function playTone(freq, startOffset, duration, type, volume, endFreq) {
     const ac = ensureAudio();
     if (!ac) return;
     const now = ac.currentTime + startOffset;
     const osc = ac.createOscillator();
+    const filter = ac.createBiquadFilter();
     const gain = ac.createGain();
+
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, now);
+    if (endFreq && endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+    }
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(950, now + duration);
+
+    const peak = volume || 0.1;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume || 0.12, now + 0.015);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.014);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
+
+    osc.connect(filter);
+    filter.connect(gain);
     gain.connect(ac.destination);
+
     osc.start(now);
-    osc.stop(now + duration + 0.02);
+    osc.stop(now + duration + 0.03);
   }
 
   function playGuessedSFX() {
-    playTone(523.25, 0, 0.13, 'triangle', 0.14);
-    playTone(659.25, 0.08, 0.13, 'triangle', 0.14);
-    playTone(783.99, 0.16, 0.16, 'triangle', 0.15);
-    playTone(1046.5, 0.24, 0.28, 'sine', 0.13);
+    // Warm sparkling major-9th marimba arpeggio
+    playTone(523.25, 0, 0.22, 'sine', 0.12);
+    playTone(659.25, 0.065, 0.22, 'triangle', 0.09);
+    playTone(783.99, 0.13, 0.26, 'sine', 0.11);
+    playTone(987.77, 0.195, 0.32, 'sine', 0.09);
+    playTone(1174.66, 0.25, 0.38, 'sine', 0.07);
   }
 
   function playTurnStartSFX() {
-    playTone(440, 0, 0.1, 'sine', 0.12);
-    playTone(587.33, 0.09, 0.18, 'triangle', 0.13);
+    // Soft Rhodes-like two-note chime
+    playTone(392.0, 0, 0.22, 'sine', 0.1);
+    playTone(587.33, 0.09, 0.3, 'triangle', 0.08);
   }
 
   function playTickSFX() {
-    playTone(880, 0, 0.045, 'square', 0.035);
+    // Gentle soft woodblock tap (no harsh square wave)
+    playTone(560, 0, 0.055, 'sine', 0.06, 330);
   }
 
   function playCloseSFX() {
-    playTone(392, 0, 0.09, 'sine', 0.08);
-    playTone(440, 0.07, 0.1, 'sine', 0.08);
+    // Warm encouraging double chime
+    playTone(440, 0, 0.14, 'sine', 0.08);
+    playTone(523.25, 0.08, 0.16, 'sine', 0.08);
   }
 
   function playGameOverSFX() {
-    const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
-    const times = [0, 0.12, 0.24, 0.36, 0.48];
-    const durs = [0.16, 0.16, 0.16, 0.14, 0.45];
-    notes.forEach((f, i) => playTone(f, times[i], durs[i], 'triangle', 0.14));
+    // Lush warm victory chord cascade
+    const notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
+    const times = [0, 0.09, 0.18, 0.27, 0.36];
+    const durs = [0.35, 0.35, 0.38, 0.42, 0.65];
+    notes.forEach((f, i) => playTone(f, times[i], durs[i], i % 2 === 0 ? 'sine' : 'triangle', 0.09));
   }
 
   function updateSoundUI() {
