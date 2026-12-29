@@ -20,6 +20,8 @@
     dota2: 'Dota 2',
     anime: 'Аниме',
     professions: 'Профессии',
+    tech: 'Техника',
+    sport: 'Спорт',
     hard: 'Сложные',
   };
 
@@ -52,6 +54,7 @@
     muted: localStorage.getItem(STORAGE_KEYS.muted) === '1',
     rounds: 3,
     drawTime: 75,
+    lang: 'ru',
     totalTime: 75,
     timeLeft: 0,
     lastTickSecond: null,
@@ -90,6 +93,7 @@
     roundsInput: document.getElementById('roundsInput'),
     drawTimeGroup: document.getElementById('drawTimeGroup'),
     drawTimeInput: document.getElementById('drawTimeInput'),
+    langGroup: document.getElementById('langGroup'),
     categoriesGrid: document.getElementById('categoriesGrid'),
     customWordsInput: document.getElementById('customWordsInput'),
     createRoomBtn: document.getElementById('createRoomBtn'),
@@ -128,6 +132,8 @@
     lobbySettingsSummary: document.getElementById('lobbySettingsSummary'),
     startGameBtn: document.getElementById('startGameBtn'),
     lobbyHostWaiting: document.getElementById('lobbyHostWaiting'),
+    overlayCountdown: document.getElementById('overlayCountdown'),
+    countdownNumber: document.getElementById('countdownNumber'),
     overlayChoosing: document.getElementById('overlayChoosing'),
     choosingDrawerBox: document.getElementById('choosingDrawerBox'),
     choosingOtherBox: document.getElementById('choosingOtherBox'),
@@ -353,6 +359,7 @@
     return {
       rounds: state.rounds,
       drawTime: state.drawTime,
+      lang: state.lang,
       categories,
       customWords,
     };
@@ -884,8 +891,8 @@
 
     players.forEach((p, idx) => {
       const li = document.createElement('li');
-      const isDrawing = room.phase === 'drawing' && p.id === room.drawerId;
-      const guessed = hasPlayerGuessed(p) && room.phase === 'drawing';
+      const isDrawing = (room.phase === 'drawing' || room.phase === 'choosing') && p.id === room.drawerId;
+      const guessed = hasPlayerGuessed(p) && (room.phase === 'drawing' || room.phase === 'round_end');
       const offline = p.connected === false;
 
       li.className = 'player-row';
@@ -894,6 +901,7 @@
       if (offline) li.classList.add('is-offline');
 
       const score = Number(p.score) || 0;
+      const roundScore = Number(p.roundScore) || 0;
       const rank = idx + 1;
       const showMedal = score > 0 && rank <= 3;
 
@@ -907,6 +915,9 @@
       const medalHtml = showMedal ? `<span class="medal-badge medal-${rank}">${rank}</span>` : '';
       const hostIcon = p.id === room.hostId ? `<span class="crown-icon" title="Ведущий">👑</span>` : '';
       const youTag = p.id === state.playerId ? `<span class="you-tag">ВЫ</span>` : '';
+      const guessedPill = guessed
+        ? `<span class="guessed-pill">✓ Угадал${roundScore > 0 ? ` +${roundScore}` : ''}</span>`
+        : '';
 
       li.innerHTML = `
         <div class="player-avatar-wrap">
@@ -916,7 +927,7 @@
         </div>
         <div class="player-info">
           <div class="player-name">${hostIcon}<span>${escapeHTML(getPlayerName(p))}</span>${youTag}</div>
-          <div class="player-score">${score} ${pointsWord(score)}</div>
+          <div class="player-score">${score} ${pointsWord(score)}${guessedPill}</div>
         </div>
       `;
       dom.playersList.appendChild(li);
@@ -942,6 +953,8 @@
         const lenBadge = len > 0 ? `<span class="word-len-badge">${len}</span>` : '';
         dom.wordDisplay.innerHTML = `<span class="word-mask-text">${escapeHTML(formattedMask || '_ _ _ _')}</span>${lenBadge}`;
       }
+    } else if (room.phase === 'countdown') {
+      dom.wordDisplay.innerHTML = `<span class="word-mask-text" style="letter-spacing:0.06em;">СТАРТ ИГРЫ!</span>`;
     } else if (room.phase === 'choosing') {
       dom.wordDisplay.innerHTML = `<span class="word-mask-text" style="letter-spacing:0.06em;">ВЫБОР СЛОВА</span>`;
     } else if (room.phase === 'round_end') {
@@ -985,9 +998,17 @@
   function renderOverlays(room) {
     const phase = room.phase || 'lobby';
     dom.overlayLobby.classList.toggle('hidden', phase !== 'lobby');
+    if (dom.overlayCountdown) {
+      dom.overlayCountdown.classList.toggle('hidden', phase !== 'countdown');
+    }
     dom.overlayChoosing.classList.toggle('hidden', phase !== 'choosing');
     dom.overlayRoundEnd.classList.toggle('hidden', phase !== 'round_end');
     dom.overlayGameOver.classList.toggle('hidden', phase !== 'game_over');
+
+    if (phase === 'countdown' && dom.countdownNumber) {
+      const n = Math.max(1, Math.ceil(Number(room.timeLeft) || 3));
+      dom.countdownNumber.textContent = String(n);
+    }
 
     if (phase === 'lobby') {
       dom.lobbyCodeValue.textContent = room.code || state.roomCode || '----';
@@ -1152,6 +1173,8 @@
       state.timeLeft = room.timeLeft;
       if (room.phase === 'drawing') {
         state.totalTime = room.drawTime || (room.settings && room.settings.drawTime) || state.totalTime || 75;
+      } else if (room.phase === 'countdown') {
+        state.totalTime = 3;
       } else if (room.phase === 'choosing' && room.timeLeft > 0 && prevPhase !== 'choosing') {
         state.totalTime = Math.max(room.timeLeft, 15);
       } else if (room.phase === 'round_end' && room.timeLeft > 0 && prevPhase !== 'round_end') {
@@ -1176,9 +1199,10 @@
     if (type === 'system') {
       item.innerHTML = `<span class="feed-icon">i</span><span>${escapeHTML(msg.text || '')}</span>`;
     } else if (type === 'correct') {
-      const ptsText = msg.points ? ` (+${msg.points})` : '';
-      const text = msg.text || `${msg.author || 'Игрок'} угадал(а) слово!${ptsText}`;
-      item.innerHTML = `<span class="feed-icon">✓</span><span>${escapeHTML(text)}</span>`;
+      const author = msg.author ? `<strong>${escapeHTML(msg.author)}</strong> ` : '';
+      const ptsHtml = msg.points ? `<span class="pts-pill">+${escapeHTML(String(msg.points))}</span>` : '';
+      const body = msg.text || 'угадал(а) слово!';
+      item.innerHTML = `<span class="feed-icon">✓</span><span>${author}${escapeHTML(body)}${ptsHtml}</span>`;
       playGuessedSFX();
     } else if (type === 'close') {
       const author = msg.author ? `<strong>${escapeHTML(msg.author)}:</strong> ` : '';
@@ -1266,6 +1290,14 @@
       }
       if (typeof payload.timeLeft === 'number') {
         state.timeLeft = payload.timeLeft;
+      }
+      if (state.room && state.room.phase === 'countdown' && dom.countdownNumber) {
+        const n = Math.max(1, Math.ceil(Number(payload.timeLeft) || 1));
+        dom.countdownNumber.textContent = String(n);
+        dom.countdownNumber.style.animation = 'none';
+        void dom.countdownNumber.offsetWidth;
+        dom.countdownNumber.style.animation = '';
+        playTickSFX();
       }
       if (typeof payload.wordMask === 'string' && state.room && !isDrawer()) {
         state.room.wordMask = payload.wordMask;
@@ -1544,6 +1576,15 @@
         dom.drawTimeGroup.querySelectorAll('.seg-btn').forEach((b) => {
           b.classList.toggle('active', Number(b.dataset.time) === val);
         });
+      });
+    }
+
+    if (dom.langGroup) {
+      dom.langGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-lang]');
+        if (!btn) return;
+        state.lang = btn.dataset.lang === 'en' ? 'en' : 'ru';
+        dom.langGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       });
     }
 

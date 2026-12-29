@@ -40,6 +40,10 @@ const CATEGORY_ALIASES = {
   'аниме и мультики': 'anime',
   professions: 'professions',
   'профессии': 'professions',
+  tech: 'tech',
+  'техника': 'tech',
+  sport: 'sport',
+  'спорт': 'sport',
   hard: 'hard',
   'сложные': 'hard'
 };
@@ -124,6 +128,7 @@ function normalizeSettings(input = {}) {
   const rounds = Math.max(1, Math.min(20, parseInt(input.rounds, 10) || 3));
   const rawTime = parseInt(input.drawTime, 10) || 75;
   const drawTime = Math.max(15, Math.min(300, rawTime));
+  const lang = input.lang === 'en' ? 'en' : 'ru';
 
   let categories = [];
   if (Array.isArray(input.categories)) {
@@ -149,34 +154,55 @@ function normalizeSettings(input = {}) {
     .filter((w) => w.length >= 2 && w.length <= 36)
     .slice(0, 150);
 
-  return { rounds, drawTime, categories, customWords };
+  return { rounds, drawTime, lang, categories, customWords };
 }
 
 function buildWordPool(settings) {
-  const pool = new Set();
+  const byKey = new Map();
+  const useEn = settings.lang === 'en';
+
   for (const cat of settings.categories) {
     const list = WORDS_DB[cat];
-    if (Array.isArray(list)) {
-      for (const w of list) pool.add(w);
+    if (!Array.isArray(list)) continue;
+    for (const raw of list) {
+      const variants = Array.isArray(raw) ? raw : [raw];
+      const cleaned = variants.map((v) => String(v || '').trim()).filter(Boolean);
+      if (cleaned.length === 0) continue;
+      const display = useEn ? (cleaned[1] || cleaned[0]) : cleaned[0];
+      const key = normalizeText(cleaned[0]);
+      if (!byKey.has(key)) {
+        const answers = Array.from(new Set(cleaned.map(normalizeText).filter(Boolean)));
+        byKey.set(key, { key, display, answers });
+      }
     }
   }
+
   for (const cw of settings.customWords) {
-    pool.add(cw);
+    const key = normalizeText(cw);
+    if (key && !byKey.has(key)) {
+      byKey.set(key, { key, display: cw, answers: [key] });
+    }
   }
-  if (pool.size < 3) {
-    for (const w of WORDS_DB.basic) pool.add(w);
+
+  if (byKey.size < 3) {
+    for (const raw of WORDS_DB.basic) {
+      const variants = Array.isArray(raw) ? raw : [raw];
+      const display = useEn ? (variants[1] || variants[0]) : variants[0];
+      const key = normalizeText(variants[0]);
+      byKey.set(key, { key, display, answers: variants.map(normalizeText) });
+    }
   }
-  return Array.from(pool);
+
+  return Array.from(byKey.values());
 }
 
 function pickWordChoices(room, count = 3) {
   const pool = buildWordPool(room.settings);
-  let candidates = pool.filter((w) => !room.usedWords.has(w));
+  let candidates = pool.filter((entry) => !room.usedWords.has(entry.key));
   if (candidates.length < count) {
     room.usedWords.clear();
     candidates = pool;
   }
-  // Fisher-Yates partial shuffle
   const copy = [...candidates];
   const result = [];
   const n = Math.min(count, copy.length);
@@ -317,10 +343,13 @@ function startNewGame(room) {
   room.usedWords.clear();
   room.lastWord = '';
   room.secretWord = '';
+  room.secretAnswers = [];
   room.wordChoices = [];
+  room.wordChoiceEntries = [];
   room.revealedIndices = new Set();
   room.drawHistory = [];
   room.redoStack = [];
+  room.guessedOrder = 0;
 
   for (const p of room.players.values()) {
     p.score = 0;
@@ -331,8 +360,29 @@ function startNewGame(room) {
   room.turnOrder = Array.from(room.players.keys());
   room.turnIndex = 0;
 
-  emitLog(room.code, 'Игра началась!', 'turn');
-  beginTurn(room);
+  // 3-2-1 Countdown before first drawer picks a word
+  room.phase = 'countdown';
+  room.drawerId = null;
+  room.timeLeft = 3;
+
+  emitLog(room.code, 'Отсчёт до старта игры...', 'turn');
+  broadcastRoomState(room);
+  io.to(room.code).emit('game:timer', { timeLeft: 3, totalTime: 3, wordMask: '' });
+
+  room.tickInterval = setInterval(() => {
+    room.timeLeft = Math.max(0, room.timeLeft - 1);
+    if (room.timeLeft <= 0) {
+      clearRoomTimers(room);
+      emitLog(room.code, 'Игра началась!', 'turn');
+      beginTurn(room);
+      return;
+    }
+    io.to(room.code).emit('game:timer', {
+      timeLeft: room.timeLeft,
+      totalTime: 3,
+      wordMask: ''
+    });
+  }, 1000);
 }
 
 function beginTurn(room) {
@@ -367,12 +417,15 @@ function beginTurn(room) {
   room.phase = 'choosing';
   room.drawerId = drawerId;
   room.secretWord = '';
+  room.secretAnswers = [];
   room.lastWord = '';
   room.revealedIndices = new Set();
   room.drawHistory = [];
   room.redoStack = [];
+  room.guessedOrder = 0;
   room.timeLeft = CHOOSE_TIME;
-  room.wordChoices = pickWordChoices(room, 3);
+  room.wordChoiceEntries = pickWordChoices(room, 3);
+  room.wordChoices = room.wordChoiceEntries.map((e) => e.display);
 
   for (const p of room.players.values()) {
     p.guessed = false;
@@ -404,27 +457,34 @@ function beginTurn(room) {
 
     if (room.timeLeft <= 0) {
       clearRoomTimers(room);
-      const fallback = room.wordChoices[Math.floor(Math.random() * room.wordChoices.length)] || 'солнце';
+      const fallback = room.wordChoiceEntries[Math.floor(Math.random() * room.wordChoiceEntries.length)]
+        || { key: 'солнце', display: 'солнце', answers: ['солнце', 'sun'] };
       startDrawingPhase(room, fallback);
     }
   }, 1000);
 }
 
-function startDrawingPhase(room, chosenWord) {
+function startDrawingPhase(room, chosenEntry) {
+  const entry = typeof chosenEntry === 'string'
+    ? { key: normalizeText(chosenEntry), display: chosenEntry, answers: [normalizeText(chosenEntry)] }
+    : chosenEntry;
+
   clearRoomTimers(room);
   room.phase = 'drawing';
-  room.secretWord = chosenWord;
-  room.usedWords.add(chosenWord);
+  room.secretWord = entry.display;
+  room.secretAnswers = entry.answers && entry.answers.length > 0 ? entry.answers : [normalizeText(entry.display)];
+  room.usedWords.add(entry.key || normalizeText(entry.display));
   room.revealedIndices = new Set();
   room.drawHistory = [];
   room.redoStack = [];
+  room.guessedOrder = 0;
   room.timeLeft = room.settings.drawTime;
   room.hint50Done = false;
   room.hint75Done = false;
 
   io.to(room.code).emit('draw:history', { actions: [] });
   broadcastRoomState(room);
-  io.to(room.drawerId).emit('game:secretWord', { word: chosenWord });
+  io.to(room.drawerId).emit('game:secretWord', { word: entry.display });
 
   const totalTime = room.settings.drawTime;
   const hint50At = Math.floor(totalTime * 0.5);
@@ -629,12 +689,15 @@ io.on('connection', (socket) => {
       turnOrder: [],
       turnIndex: 0,
       secretWord: '',
+      secretAnswers: [],
       lastWord: '',
       wordChoices: [],
+      wordChoiceEntries: [],
       revealedIndices: new Set(),
       usedWords: new Set(),
       drawHistory: [],
       redoStack: [],
+      guessedOrder: 0,
       timeLeft: 0,
       tickInterval: null,
       phaseTimeout: null,
@@ -742,8 +805,9 @@ io.on('connection', (socket) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.phase !== 'choosing' || room.drawerId !== socket.id) return;
     const chosen = String(payload.word || '');
-    if (!room.wordChoices.includes(chosen)) return;
-    startDrawingPhase(room, chosen);
+    const entry = (room.wordChoiceEntries || []).find((e) => e.display === chosen);
+    if (!entry) return;
+    startDrawingPhase(room, entry);
   });
 
   socket.on('draw:stroke', (payload = {}) => {
@@ -895,19 +959,24 @@ io.on('connection', (socket) => {
     }
 
     const normGuess = normalizeText(text);
-    const normSecret = normalizeText(room.secretWord);
+    const accepted = Array.isArray(room.secretAnswers) && room.secretAnswers.length > 0
+      ? room.secretAnswers
+      : [normalizeText(room.secretWord)];
 
-    if (normGuess === normSecret) {
+    if (accepted.includes(normGuess)) {
       player.guessed = true;
-      const ratio = room.settings.drawTime > 0 ? room.timeLeft / room.settings.drawTime : 0;
-      const points = Math.round(100 + 400 * Math.max(0, Math.min(1, ratio)));
+      room.guessedOrder = (room.guessedOrder || 0) + 1;
+      // Gartic-style compact scoring: 10, 9, 8, 7, 6, 5...
+      const points = Math.max(5, 11 - room.guessedOrder);
       player.roundScore += points;
       player.score += points;
 
       const drawer = room.players.get(room.drawerId);
       if (drawer) {
-        drawer.roundScore += 40;
-        drawer.score += 40;
+        const drawerBase = room.guessedOrder === 1 ? 3 : 2;
+        const drawerGain = Math.max(0, Math.min(drawerBase, 10 - drawer.roundScore));
+        drawer.roundScore += drawerGain;
+        drawer.score += drawerGain;
       }
 
       emitChat(room.code, {
@@ -916,6 +985,7 @@ io.on('connection', (socket) => {
         text: 'угадал(а) слово!',
         points
       });
+      emitLog(room.code, `${player.nickname} угадал(а) слово! (+${points})`, 'turn');
 
       broadcastRoomState(room);
 
@@ -932,18 +1002,24 @@ io.on('connection', (socket) => {
       text
     });
 
-    // Close-guess private hint
-    if (normSecret.length >= 4) {
-      const dist = levenshtein(normGuess, normSecret);
-      const threshold = normSecret.length >= 7 ? 2 : 1;
+    // Close-guess private hint across all RU & EN variants
+    let isClose = false;
+    for (const ans of accepted) {
+      if (ans.length < 4) continue;
+      const dist = levenshtein(normGuess, ans);
+      const threshold = ans.length >= 7 ? 2 : 1;
       if (dist > 0 && dist <= threshold) {
-        socket.emit('chat:message', {
-          id: nextMsgId(),
-          type: 'close',
-          author: 'Система',
-          text: 'Почти угадал! Попробуй ещё.'
-        });
+        isClose = true;
+        break;
       }
+    }
+    if (isClose) {
+      socket.emit('chat:message', {
+        id: nextMsgId(),
+        type: 'close',
+        author: 'Система',
+        text: 'Почти угадал! Попробуй ещё.'
+      });
     }
   });
 

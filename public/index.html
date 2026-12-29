@@ -86,6 +86,14 @@
           </div>
 
           <div class="field">
+            <span class="field-label">Язык слов (угадывать можно на RU и EN):</span>
+            <div class="seg-group" id="langGroup" role="group" aria-label="Язык слов">
+              <button type="button" class="seg-btn active" data-lang="ru">Русский</button>
+              <button type="button" class="seg-btn" data-lang="en">English</button>
+            </div>
+          </div>
+
+          <div class="field">
             <span class="field-label">Категории слов:</span>
             <div class="cat-grid" id="categoriesGrid">
               <label class="cat-chip"><input type="checkbox" value="basic" checked> Базовые</label>
@@ -96,6 +104,8 @@
               <label class="cat-chip"><input type="checkbox" value="dota2"> Dota 2</label>
               <label class="cat-chip"><input type="checkbox" value="anime"> Аниме</label>
               <label class="cat-chip"><input type="checkbox" value="professions"> Профессии</label>
+              <label class="cat-chip"><input type="checkbox" value="tech"> Техника</label>
+              <label class="cat-chip"><input type="checkbox" value="sport"> Спорт</label>
               <label class="cat-chip"><input type="checkbox" value="hard"> Сложные</label>
             </div>
           </div>
@@ -201,6 +211,15 @@
                 <div class="lobby-settings-summary" id="lobbySettingsSummary"></div>
                 <button type="button" id="startGameBtn" class="pill-btn btn-yellow btn-lg hidden">Начать игру!</button>
                 <p class="lobby-waiting" id="lobbyHostWaiting">Ожидаем, пока ведущий начнёт игру...</p>
+              </div>
+            </div>
+
+            <!-- In-Canvas Overlay: Countdown 3-2-1 -->
+            <div class="canvas-overlay hidden" id="overlayCountdown">
+              <div class="overlay-box">
+                <h2 class="cartoon-text overlay-title">ИГРА НАЧИНАЕТСЯ!</h2>
+                <div class="cartoon-text countdown-number" id="countdownNumber">3</div>
+                <p class="overlay-sub">Приготовьтесь рисовать и угадывать!</p>
               </div>
             </div>
 
