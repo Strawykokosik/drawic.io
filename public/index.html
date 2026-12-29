@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Рисуй.io — Рисуй, угадывай, побеждай!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ================= HOME / ENTRY SCREEN ================= -->
+  <section id="homeScreen" class="screen home-screen">
+    <header class="home-header">
+      <h1 class="logo-title">Рисуй<span class="logo-dot">.io</span></h1>
+      <p class="logo-subtitle">РИСУЙ, УГАДЫВАЙ, ПОБЕЖДАЙ</p>
+    </header>
+
+    <main class="card home-card">
+      <div class="ribbon-wrap" aria-hidden="true">
+        <div class="ribbon-banner">
+          <span class="cartoon-text ribbon-text">ИГРАТЬ</span>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <!-- Left column: Quick Join -->
+        <div class="home-col">
+          <h2 class="col-title">Быстрая игра</h2>
+
+          <div class="avatar-picker" id="avatarPicker" role="button" tabindex="0" title="Сменить аватар">
+            <div class="avatar-preview" id="homeAvatarPreview"></div>
+            <button type="button" class="avatar-edit-btn" id="avatarNextBtn" aria-label="Сменить аватар">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="nicknameInput">Псевдоним:</label>
+            <input type="text" id="nicknameInput" class="text-input" maxlength="18" placeholder="Введите имя" autocomplete="nickname">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="roomCodeInput">Код комнаты:</label>
+            <input type="text" id="roomCodeInput" class="text-input code-input" maxlength="8" placeholder="ABCD" autocomplete="off">
+          </div>
+
+          <div class="home-actions">
+            <button type="button" id="openRoomsBtn" class="pill-btn btn-blue">Комнаты</button>
+            <button type="button" id="joinRoomBtn" class="pill-btn btn-yellow">Войти!</button>
+          </div>
+        </div>
+
+        <!-- Vertical OR divider -->
+        <div class="home-divider" aria-hidden="true">
+          <span class="or-badge">ИЛИ</span>
+        </div>
+
+        <!-- Right column: Create Room -->
+        <div class="home-col">
+          <h2 class="col-title">Создать комнату</h2>
+
+          <div class="field">
+            <label class="field-label" for="roundsInput">Раунды (1–20):</label>
+            <div class="seg-group" id="roundsGroup" role="group" aria-label="Количество раундов">
+              <button type="button" class="seg-btn" data-rounds="2">2</button>
+              <button type="button" class="seg-btn active" data-rounds="3">3</button>
+              <button type="button" class="seg-btn" data-rounds="4">4</button>
+              <button type="button" class="seg-btn" data-rounds="5">5</button>
+              <input type="number" id="roundsInput" class="num-input" min="1" max="20" value="3" aria-label="Своё число раундов">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="drawTimeInput">Время на рисунок (15–300 сек):</label>
+            <div class="seg-group" id="drawTimeGroup" role="group" aria-label="Время на рисунок">
+              <button type="button" class="seg-btn" data-time="60">60 с</button>
+              <button type="button" class="seg-btn active" data-time="75">75 с</button>
+              <button type="button" class="seg-btn" data-time="90">90 с</button>
+              <input type="number" id="drawTimeInput" class="num-input" min="15" max="300" step="5" value="75" aria-label="Своё время в секундах">
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Категории слов:</span>
+            <div class="cat-grid" id="categoriesGrid">
+              <label class="cat-chip"><input type="checkbox" value="basic" checked> Базовые</label>
+              <label class="cat-chip"><input type="checkbox" value="animals" checked> Животные</label>
+              <label class="cat-chip"><input type="checkbox" value="food" checked> Еда</label>
+              <label class="cat-chip"><input type="checkbox" value="films"> Фильмы</label>
+              <label class="cat-chip"><input type="checkbox" value="games"> Видеоигры</label>
+              <label class="cat-chip"><input type="checkbox" value="dota2"> Dota 2</label>
+              <label class="cat-chip"><input type="checkbox" value="anime"> Аниме</label>
+              <label class="cat-chip"><input type="checkbox" value="professions"> Профессии</label>
+              <label class="cat-chip"><input type="checkbox" value="hard"> Сложные</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="customWordsInput">Свои слова (через пробел или запятую):</label>
+            <input type="text" id="customWordsInput" class="text-input" placeholder="пудж космонавт пицца дракон">
+          </div>
+
+          <div class="create-btn-wrap">
+            <button type="button" id="createRoomBtn" class="pill-btn btn-blue btn-lg">Создать комнату!</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="homeStatus" class="home-status" role="alert"></div>
+    </main>
+
+    <p class="home-footer-note">Зови друзей по ссылке и рисуйте вместе в реальном времени</p>
+  </section>
+
+  <!-- ================= GAME / LOBBY SCREEN ================= -->
+  <section id="gameScreen" class="screen game-screen hidden">
+    <header class="game-topbar">
+      <div class="topbar-left">
+        <div class="logo-title logo-mini" id="topbarLogo" title="Рисуй.io">Рисуй<span class="logo-dot">.io</span></div>
+      </div>
+
+      <div class="topbar-center">
+        <button type="button" id="soundToggleBtn" class="icon-circle-btn" title="Звук" aria-label="Переключить звук">
+          <svg id="soundOnIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <div class="room-code-pill">
+          <span>Комната:</span>
+          <strong id="topbarRoomCode">----</strong>
+        </div>
+
+        <button type="button" id="copyLinkTopBtn" class="pill-btn btn-yellow btn-sm">Копировать ссылку</button>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="infoBtn" class="icon-circle-btn" title="Правила игры" aria-label="Правила игры">i</button>
+        <button type="button" id="exitBtn" class="icon-circle-btn danger" title="Выйти из комнаты" aria-label="Выйти из комнаты">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <!-- Left Sidebar: Players -->
+      <aside class="card players-card" aria-label="Список игроков">
+        <div class="players-header">
+          <span>Игроки</span>
+          <span class="players-count-badge" id="playersCountBadge">0</span>
+        </div>
+        <ul id="playersList" class="players-list"></ul>
+      </aside>
+
+      <!-- Right Main Column -->
+      <div class="main-col">
+        <!-- Canvas Card -->
+        <div class="card canvas-card">
+          <div class="canvas-header">
+            <span class="round-pill" id="roundIndicator">Раунд 1/3</span>
+
+            <div class="word-display" id="wordDisplay">
+              <span class="word-mask-text" id="wordMaskText">ОЖИДАНИЕ ИГРЫ</span>
+            </div>
+
+            <span class="timer-badge" id="timerBadge">--</span>
+          </div>
+
+          <div class="canvas-stage" id="canvasStage">
+            <div class="canvas-inner">
+              <canvas id="drawCanvas" width="960" height="640"></canvas>
+              <canvas id="previewCanvas" width="960" height="640" aria-hidden="true"></canvas>
+              <div class="canvas-watermark" aria-hidden="true">Рисуй.io</div>
+            </div>
+
+            <!-- In-Canvas Overlay: Lobby -->
+            <div class="canvas-overlay" id="overlayLobby">
+              <div class="overlay-box">
+                <h2 class="cartoon-text overlay-title">ЛОББИ КОМНАТЫ</h2>
+                <div class="lobby-code-box">
+                  <span>Код:</span>
+                  <span class="lobby-code-value" id="lobbyCodeValue">----</span>
+                  <button type="button" id="copyLinkLobbyBtn" class="pill-btn btn-blue btn-sm">Скопировать ссылку</button>
+                </div>
+                <p class="overlay-sub" id="lobbyPlayersText">Ждём игроков... (минимум 2)</p>
+                <div class="lobby-settings-summary" id="lobbySettingsSummary"></div>
+                <button type="button" id="startGameBtn" class="pill-btn btn-yellow btn-lg hidden">Начать игру!</button>
+                <p class="lobby-waiting" id="lobbyHostWaiting">Ожидаем, пока ведущий начнёт игру...</p>
+              </div>
+            </div>
+
+            <!-- In-Canvas Overlay: Word Choosing -->
+            <div class="canvas-overlay hidden" id="overlayChoosing">
+              <div class="overlay-box" id="choosingDrawerBox">
+                <h2 class="cartoon-text overlay-title">ВЫБЕРИ СЛОВО!</h2>
+                <p class="overlay-sub">Выбирай быстрее — время идёт</p>
+                <div class="word-choices" id="wordChoicesContainer"></div>
+              </div>
+              <div class="overlay-box hidden" id="choosingOtherBox">
+                <h2 class="cartoon-text overlay-title">НОВЫЙ ХОД!</h2>
+                <div class="overlay-avatar" id="choosingDrawerAvatar"></div>
+                <p class="overlay-sub" id="choosingDrawerName">Ход игрока</p>
+                <p class="lobby-waiting">Выбирает слово...</p>
+              </div>
+            </div>
+
+            <!-- In-Canvas Overlay: Round End -->
+            <div class="canvas-overlay hidden" id="overlayRoundEnd">
+              <div class="overlay-box">
+                <h2 class="cartoon-text overlay-title">РАУНД ЗАВЕРШЁН!</h2>
+                <p class="overlay-sub">Загаданное слово:</p>
+                <div class="revealed-word-box" id="revealedWordBox">—</div>
+                <div class="round-gains" id="roundGainsContainer"></div>
+              </div>
+            </div>
+
+            <!-- In-Canvas Overlay: Game Over -->
+            <div class="canvas-overlay hidden" id="overlayGameOver">
+              <div class="overlay-box">
+                <h2 class="cartoon-text overlay-title">ИТОГИ ИГРЫ!</h2>
+                <div class="podium" id="podiumContainer"></div>
+                <button type="button" id="restartGameBtn" class="pill-btn btn-yellow btn-lg hidden">Играть снова</button>
+                <p class="lobby-waiting hidden" id="gameOverWaitText">Ожидаем решения ведущего...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drawing Toolbar (Active drawer only during drawing) -->
+          <div class="draw-toolbar hidden" id="drawToolbar" aria-label="Инструменты рисования">
+            <div class="color-palette" id="colorPalette"></div>
+
+            <div class="toolbar-controls">
+              <div class="size-group" id="sizeGroup" role="group" aria-label="Размер кисти">
+                <button type="button" class="size-btn" data-size="4" title="Тонкая кисть"><span class="size-dot" style="width:6px;height:6px;"></span></button>
+                <button type="button" class="size-btn active" data-size="9" title="Средняя кисть"><span class="size-dot" style="width:11px;height:11px;"></span></button>
+                <button type="button" class="size-btn" data-size="16" title="Толстая кисть"><span class="size-dot" style="width:16px;height:16px;"></span></button>
+                <button type="button" class="size-btn" data-size="28" title="Очень толстая кисть"><span class="size-dot" style="width:22px;height:22px;"></span></button>
+              </div>
+
+              <div class="tool-group" role="group" aria-label="Инструменты">
+                <button type="button" class="tool-btn active" data-tool="brush" title="Кисть" aria-label="Кисть">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="eraser" title="Ластик" aria-label="Ластик">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/>
+                    <path d="M22 21H7"/>
+                    <path d="m5 11 9 9"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="fill" title="Заливка" aria-label="Заливка">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/>
+                    <path d="m5 2 5 5"/>
+                    <path d="M2 13h15"/>
+                    <path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="line" title="Линия (Shift — ровно)" aria-label="Линия">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                    <line x1="5" y1="19" x2="19" y2="5"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="rect" title="Прямоугольник (Shift — квадрат)" aria-label="Прямоугольник">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
+                    <rect x="4" y="5" width="16" height="14" rx="1.5"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="ellipse" title="Круг / Овал (Shift — круг)" aria-label="Круг">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <circle cx="12" cy="12" r="8"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="triangle" title="Треугольник" aria-label="Треугольник">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
+                    <polygon points="12 4 21 19 3 19"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" id="undoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 14 4 9l5-5"/>
+                    <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn" id="redoBtn" title="Вернуть (Ctrl+Y)" aria-label="Вернуть">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 14 5-5-5-5"/>
+                    <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/>
+                  </svg>
+                </button>
+                <button type="button" class="tool-btn danger" id="clearCanvasBtn" title="Очистить холст" aria-label="Очистить холст">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Golden-Yellow Timer Progress Bar -->
+          <div class="timer-bar-wrap" aria-hidden="true">
+            <div class="timer-bar-fill" id="timerBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Split Panel: ОТВЕТЫ (62%) / ЛОГИ (38%) -->
+        <div class="bottom-panels">
+          <div class="card tab-panel">
+            <div class="panel-tab">Ответы</div>
+            <div id="chatFeed" class="feed-list" aria-live="polite"></div>
+            <form id="guessForm" class="guess-form" autocomplete="off">
+              <div class="guess-input-wrap">
+                <span class="guess-pencil-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                </span>
+                <input type="text" id="guessInput" class="guess-input" maxlength="80" placeholder="Ожидание рисунка" disabled>
+              </div>
+            </form>
+          </div>
+
+          <div class="card tab-panel">
+            <div class="panel-tab">Логи</div>
+            <div id="logFeed" class="feed-list" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ACTIVE ROOMS MODAL ================= -->
+  <div id="roomsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="roomsModalTitle">
+    <div class="card modal-card">
+      <div class="modal-header">
+        <h3 id="roomsModalTitle" class="modal-title">Открытые комнаты</h3>
+        <div class="modal-header-actions">
+          <button type="button" id="refreshRoomsBtn" class="pill-btn btn-blue btn-sm">Обновить</button>
+          <button type="button" id="closeRoomsModalBtn" class="icon-circle-btn" aria-label="Закрыть">×</button>
+        </div>
+      </div>
+      <div id="roomsList" class="rooms-list">
+        <div class="rooms-empty">Загрузка комнат...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RULES / INFO MODAL ================= -->
+  <div id="infoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="card modal-card">
+      <div class="modal-header">
+        <h3 id="infoModalTitle" class="modal-title">Правила игры</h3>
+        <button type="button" id="closeInfoModalBtn" class="icon-circle-btn" aria-label="Закрыть">×</button>
+      </div>
+      <div class="rules-body">
+        <p><strong>Рисуй.io</strong> — весёлая игра на рисование и угадывание слов с друзьями:</p>
+        <ul>
+          <li>В каждом ходу один игрок выбирает одно из 3 слов и рисует его на холсте.</li>
+          <li>Остальные пишут свои догадки в поле <strong>«Ответы»</strong>. Чем быстрее угадаешь — тем больше очков!</li>
+          <li>За почти верную догадку появится подсказка <em>«Почти!»</em>.</li>
+          <li>После угадывания можно общаться с другими угадавшими (фиолетовые сообщения).</li>
+          <li>Для рисования доступны кисть, ластик, заливка и отмена действия (<code>Ctrl+Z</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOASTS ================= -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="avatars.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
